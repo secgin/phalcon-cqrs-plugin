@@ -14,9 +14,9 @@
         }
     ],
     "require": {
-        "ext-phalcon": "~4.1.2"
+        "ext-phalcon": "~5.2.1"
     },
     "require-dev": {
-        "phalcon/ide-stubs": "~4.1"
+        "phalcon/ide-stubs": "~5.2.1"
     }
 }
