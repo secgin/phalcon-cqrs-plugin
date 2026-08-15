@@ -8,6 +8,11 @@
             "YG\\Phalcon\\Cqrs\\": "src/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "YG\\Phalcon\\Cqrs\\Tests\\": "tests/"
+        }
+    },
     "authors": [
         {
             "name": "Segçgin"
@@ -17,6 +22,16 @@
         "ext-phalcon": "~4.1.2"
     },
     "require-dev": {
-        "phalcon/ide-stubs": "~4.1"
+        "phalcon/ide-stubs": "~4.1",
+        "phpunit/phpunit": "^9.6"
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "archive": {
+        "exclude": [
+            "/tests",
+            "/phpunit.xml.dist"
+        ]
     }
 }

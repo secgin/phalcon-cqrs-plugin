@@ -55,6 +55,7 @@ abstract class AbstractRequest
                         break;
                     case 'string':
                         settype($value, 'string');
+                        $value = static::sanitizeStringValue($value);
                         break;
                 }
 
@@ -169,11 +170,53 @@ abstract class AbstractRequest
                 break;
             case 'string':
                 settype($value, 'string');
+                $value = static::sanitizeStringValue($value);
                 break;
             case 'array':
                 settype($value, 'array');
                 break;
         }
+    }
+
+    /**
+     * Removes executable JavaScript from string input while preserving ordinary
+     * HTML and CSS content. Request classes may override this when a field has
+     * a specific sanitization policy.
+     */
+    protected static function sanitizeStringValue(string $value): string
+    {
+        // Remove complete script blocks first, including multiline content.
+        $value = preg_replace('~<\s*script\b[^>]*>.*?<\s*/\s*script\s*>~is', '', $value);
+        // Also remove unmatched opening or closing script tags.
+        $value = preg_replace('~<\s*/?\s*script\b[^>]*>~i', '', $value);
+
+        // Event attributes such as onclick, onfocus and onerror execute when
+        // unescaped input is later placed in an HTML tag.
+        $value = preg_replace(
+            '~(?:^|[\s/]+)on[a-z][a-z0-9:_-]*\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'`=<>]+)~i',
+            '',
+            $value
+        );
+
+        // JavaScript URLs are executable in URL-bearing HTML attributes. The
+        // callback also catches encoded whitespace, e.g. java&#x0A;script:.
+        $value = preg_replace_callback(
+            '~(?:^|[\s/]+)(?:href|src|action|formaction|xlink:href)\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s"\'`=<>]+)~i',
+            function (array $matches): string {
+                $attribute = $matches[0];
+                $rawValue = ltrim(substr($attribute, strpos($attribute, '=') + 1));
+                $decodedValue = html_entity_decode($rawValue, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $normalizedValue = preg_replace('~[\x00-\x20]+~', '', $decodedValue);
+                $normalizedValue = trim($normalizedValue, "\"'");
+
+                return stripos($normalizedValue, 'javascript:') === 0
+                    ? ''
+                    : $attribute;
+            },
+            $value
+        );
+
+        return $value;
     }
 
     private function setPropertyValueOfUnBuiltin(string $propertyName, string $propertyTypeName, bool $allowsNull): void
